@@ -39,7 +39,7 @@ jobs:
       - name: Run SM-T510 build
         run: |
           chmod +x scripts/*.sh build-23.2/*.sh 2>/dev/null || true
-          find . -type f \( -name "*.xml" -o -name "*.sh" \) -exec sed -i 's/revision="master"/revision="main"/g' {} +
+          find . -type f \( -name "*.xml" -o -name "*.sh" \) -exec sed -i '/treble_app/s/revision="master"/revision="main"/g' {} +
           sed -i 's/repo init /repo init --depth=1 /g' scripts/*.sh build-23.2/*.sh 2>/dev/null || true
           sed -i 's/-j[0-9a-zA-Z$()_-]*/-j2/g' scripts/*.sh build-23.2/*.sh 2>/dev/null || true
           if [ -f "build-23.2/build.sh" ]; then
