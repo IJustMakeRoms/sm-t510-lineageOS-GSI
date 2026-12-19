@@ -82,5 +82,5 @@ done
 
 # Replace default system wallpaper
 mkdir -p vendor/lineage/overlay/common/frameworks/base/core/res/res/drawable-nodpi
-cp "$GITHUB_WORKSPACE/custom-assets/default_wallpaper.png" \
+cp "$GITHUB_WORKSPACE/Custom-assets/Wallpaper.png" \
    vendor/lineage/overlay/common/frameworks/base/core/res/res/drawable-nodpi/default_wallpaper.png
