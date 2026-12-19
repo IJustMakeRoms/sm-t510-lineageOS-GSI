@@ -14,6 +14,8 @@ jobs:
 
       - name: Free up disk space & add swap
         run: |
+          sudo swapoff -a || true
+          sudo rm -f /swapfile
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/lib/android
           sudo fallocate -l 16G /swapfile
           sudo chmod 600 /swapfile
@@ -26,16 +28,24 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y bc bison build-essential ccache curl flex g++-multilib gcc-multilib git git-lfs gnupg gperf imagemagick lib32ncurses5-dev lib32readline-dev lib32z1-dev libelf-dev liblz4-tool libncurses5 libncurses5-dev libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop pngcrush rsync schedtool squashfs-tools xsltproc zip zlib1g-dev python-is-python3 zstd
           mkdir -p ~/.bin
-          curl https://googleapis.com > ~/.bin/repo
+          curl -fsSL https://googleapis.com -o ~/.bin/repo
           chmod a+x ~/.bin/repo
           echo "$HOME/.bin" >> $GITHUB_PATH
           git config --global user.name "github-actions"
           git config --global user.email "actions@github.com"
 
-      - name: Run SM-T510 build scripts
+      - name: Run SM-T510 build
         run: |
           chmod +x scripts/*.sh build-23.2/*.sh 2>/dev/null || true
-          bash build-23.2/build.sh || bash scripts/build.sh
+          if [ -f "build-23.2/build.sh" ]; then
+            bash build-23.2/build.sh
+          elif [ -f "scripts/build.sh" ]; then
+            bash scripts/build.sh
+          else
+            echo "Available scripts:"
+            find . -maxdepth 3 -name "*.sh"
+            exit 1
+          fi
 
       - name: Upload compiled GSI image
         uses: actions/upload-artifact@v4
