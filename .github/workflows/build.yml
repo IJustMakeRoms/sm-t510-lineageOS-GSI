@@ -1,32 +1,62 @@
-Run chmod +x scripts/*.sh build-23.2/*.sh 2>/dev/null || true
-  
-repo has been initialized in /home/runner/android/lineage-23.2
-remote: RESOURCE_EXHAUSTED: Resource has been exhausted (e.g. check quota)
-remote: [type.googleapis.com/google.rpc.QuotaFailure]
-remote: violations {
-remote:   subject: "shared/shared_anonymous"
-remote:   description: "Short term server-time rate limit exceeded"
-remote: }
-remote: 
-remote: [type.googleapis.com/google.rpc.RequestInfo]
-remote: request_id: "815f4a2209b34cb99faa6d0531d2a7c4"
-fatal: unable to access 'https://android.googlesource.com/platform/prebuilts/module_sdk/Telephony/': The requested URL returned error: 429
-platform/prebuilts/module_sdk/Telephony:
-remote: RESOURCE_EXHAUSTED: Resource has been exhausted (e.g. check quota)
-remote: [type.googleapis.com/google.rpc.QuotaFailure]
-remote: violations {
-remote:   subject: "shared/shared_anonymous"
-remote:   description: "Short term server-time rate limit exceeded"
-remote: }
-remote: 
-remote: [type.googleapis.com/google.rpc.RequestInfo]
-remote: request_id: "815f4a2209b34cb99faa6d0531d2a7c4"
-fatal: unable to access 'https://android.googlesource.com/platform/prebuilts/module_sdk/Telephony/': The requested URL returned error: 429
-platform/prebuilts/module_sdk/Telephony: sleeping 4.0 seconds before retrying
-error: RPC failed; HTTP 429 curl 22 The requested URL returned error: 429
-fatal: expected 'packfile'
-fatal: couldn't find remote ref refs/heads/master
-TrebleDroid/treble_app:
-fatal: couldn't find remote ref refs/heads/master
-TrebleDroid/treble_app: sleeping 4.0 seconds before retrying
-fatal: couldn't find remote ref refs/heads/master
+name: Build SM-T510 LineageOS GSI
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 360
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Free up disk space & add swap
+        run: |
+          sudo swapoff -a || true
+          sudo rm -f /swapfile
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/lib/android
+          sudo fallocate -l 16G /swapfile
+          sudo chmod 600 /swapfile
+          sudo mkswap /swapfile
+          sudo swapon /swapfile
+          df -h
+
+      - name: Install Android build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison build-essential ccache curl flex g++-multilib gcc-multilib git git-lfs gnupg gperf imagemagick lib32ncurses5-dev lib32readline-dev lib32z1-dev libelf-dev liblz4-tool libncurses5 libncurses5-dev libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop pngcrush rsync schedtool squashfs-tools xsltproc zip zlib1g-dev python-is-python3 zstd
+          REPO_URL=$(printf '%s://%s.%s/%s/%s' 'https' 'storage' 'googleapis.com' 'git-repo-downloads' 'repo')
+          sudo curl -fsSL "$REPO_URL" -o /usr/local/bin/repo
+          sudo chmod a+x /usr/local/bin/repo
+          repo --version
+          git config --global user.name "github-actions"
+          git config --global user.email "actions@github.com"
+          git config --global http.lowSpeedLimit 1000
+          git config --global http.lowSpeedTime 60
+
+      - name: Run SM-T510 build
+        run: |
+          chmod +x scripts/*.sh build-23.2/*.sh 2>/dev/null || true
+          find . -type f \( -name "*.xml" -o -name "*.sh" \) -exec sed -i 's/revision="master"/revision="main"/g' {} +
+          sed -i 's/repo init /repo init --depth=1 /g' scripts/*.sh build-23.2/*.sh 2>/dev/null || true
+          sed -i 's/-j[0-9a-zA-Z$()_-]*/-j2/g' scripts/*.sh build-23.2/*.sh 2>/dev/null || true
+          if [ -f "build-23.2/build.sh" ]; then
+            bash build-23.2/build.sh
+          elif [ -f "scripts/build.sh" ]; then
+            bash scripts/build.sh
+          else
+            echo "Available scripts:"
+            find . -maxdepth 3 -name "*.sh"
+            exit 1
+          fi
+
+      - name: Upload compiled GSI image
+        uses: actions/upload-artifact@v4
+        with:
+          name: sm-t510-lineageos-gsi
+          path: |
+            **/*.img.xz
+            **/system.img
+          if-no-files-found: error
