@@ -73,3 +73,14 @@ t = t.replace('compile_multilib: "64"', 'compile_multilib: "both"')
 open(p, 'w').write(t)
 PY
 echo "SM-T510 changes applied"
+
+# Remove unwanted default LineageOS apps (keeping Gallery2 and TrebuchetQuickStep)
+for pkg in Jelly Eleven Etar Recorder DeskClock ExactCalculator Terminal; do
+  sed -i "/$pkg/d" vendor/lineage/config/common.mk
+  sed -i "/$pkg/d" device/phh/treble/base.mk 2>/dev/null || true
+done
+
+# Replace default system wallpaper
+mkdir -p vendor/lineage/overlay/common/frameworks/base/core/res/res/drawable-nodpi
+cp "$GITHUB_WORKSPACE/custom-assets/default_wallpaper.png" \
+   vendor/lineage/overlay/common/frameworks/base/core/res/res/drawable-nodpi/default_wallpaper.png
